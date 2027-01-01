@@ -71,12 +71,12 @@
     const [bx, by] = pts[(k + 1) % pts.length];
     return sg * ((bx - ax) * (y * 100 - ay) - (by - ay) * (x * 100 - ax)) >= -1e-6;
   }); };
-  function safeRect(pts) {
-    const N = 20; let best = [0, 0, 1, 1], area = -1;
-    for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) for (let c = a + 1; c <= N; c++) for (let d = b + 1; d <= N; d++) {
-      const x0 = a / N, y0 = b / N, x1 = c / N, y1 = d / N, ar = (x1 - x0) * (y1 - y0) * Math.min(1, (x1 - x0) / .6);   // favour wide boxes
+  function safeRect(pts) {                                    // centred on the screen, so content sits in the middle
+    let best = [0, 0, 1, 1], area = -1;
+    for (let i = 1; i <= 25; i++) for (let j = 1; j <= 25; j++) {
+      const a = i / 50, b = j / 50, ar = a * b * Math.min(1, (2 * a) / .6);
       if (ar <= area) continue;
-      if (inside(pts, x0, y0) && inside(pts, x1, y0) && inside(pts, x1, y1) && inside(pts, x0, y1)) { area = ar; best = [x0, y0, x1, y1]; }
+      if ([-1, 1].every((sx) => [-1, 1].every((sy) => inside(pts, .5 + sx * a, .5 + sy * b)))) { area = ar; best = [.5 - a, .5 - b, .5 + a, .5 + b]; }
     }
     return best;
   }
