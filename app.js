@@ -50,7 +50,7 @@
     { x: 150, y: 240, w: 150, h: 94, z: .8, r: 4, k: "doc", label: "document → schema-validated JSON" },
     { x: 660, y: 192, w: 150, h: 72, z: .76, r: -4, k: "weekly", label: `commit frequency · last ${WEEKLY.length} weeks` },
     { x: -18, y: 28, w: 112, h: 82, z: .68, r: 12, k: "radar", label: "agents online" },
-    { x: 636, y: 14, w: 310, h: 142, z: 1.0, r: -3, k: "heatmap", label: `${scene.total} contributions in the last year` },
+    { x: 630, y: 30, w: 300, h: 138, z: 1.0, r: -3, k: "heatmap", label: `${scene.total} contributions in the last year` },
     { x: -30, y: 378, w: 236, h: 112, z: 1.12, r: 6, k: "spark", label: `${scene.commits} commits · last 12 months` },
     { x: -60, y: 150, w: 150, h: 106, z: 1.15, r: -10, k: "status", label: "system status" },
   ];
@@ -64,10 +64,29 @@
     tri: [[0, 0], [100, 25], [80, 100], [0, 100]],
   };
   const ORDER = ["trap", "pent", "slant", "wedge", "tri", "trap", "wedge", "pent"];
-  const shapeOf = (i, cx) => {
-    const pts = SHAPES[ORDER[i % ORDER.length]].map(([x, y]) => (cx > SW / 2 ? [100 - x, y] : [x, y]));
-    return `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(", ")})`;
+  const shapeOf = (i, cx) => SHAPES[ORDER[i % ORDER.length]].map(([x, y]) => (cx > SW / 2 ? [100 - x, y] : [x, y]));
+  // largest axis-aligned box inside a convex outline (fractions): content is laid out in it, never under a cut corner
+  const winding = (pts) => Math.sign(pts.reduce((a, [x, y], k) => { const [x2, y2] = pts[(k + 1) % pts.length]; return a + x * y2 - x2 * y; }, 0)) || 1;
+  const inside = (pts, x, y) => { const sg = winding(pts); return pts.every(([ax, ay], k) => {   // works for mirrored outlines too
+    const [bx, by] = pts[(k + 1) % pts.length];
+    return sg * ((bx - ax) * (y * 100 - ay) - (by - ay) * (x * 100 - ax)) >= -1e-6;
+  }); };
+  function safeRect(pts) {
+    const N = 20; let best = [0, 0, 1, 1], area = -1;
+    for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) for (let c = a + 1; c <= N; c++) for (let d = b + 1; d <= N; d++) {
+      const x0 = a / N, y0 = b / N, x1 = c / N, y1 = d / N, ar = (x1 - x0) * (y1 - y0) * Math.min(1, (x1 - x0) / .6);   // favour wide boxes
+      if (ar <= area) continue;
+      if (inside(pts, x0, y0) && inside(pts, x1, y0) && inside(pts, x1, y1) && inside(pts, x0, y1)) { area = ar; best = [x0, y0, x1, y1]; }
+    }
+    return best;
+  }
+  const PALS = {
+    amber: { lo: "#3a1404", hi: "#a8500c", ink: [255, 204, 92], hot: "#ff4a6e" },
+    ember: { lo: "#3c0810", hi: "#a82c1c", ink: [255, 128, 84], hot: "#ffd35a" },
+    rose: { lo: "#300830", hi: "#8e1a66", ink: [255, 128, 200], hot: "#ffd35a" },
+    ice: { lo: "#06203a", hi: "#0c5c8e", ink: [126, 232, 255], hot: "#ff4a9a" },
   };
+  const PAL_ORDER = ["amber", "ember", "amber", "ice", "amber", "rose", "amber", "ember"];
   const wrap = $("monitors");
   const mons = L.map((m, i) => {
     const far = m.z < .5;
@@ -81,7 +100,10 @@
     el.style.setProperty("--dy", `${(8 * m.z).toFixed(1)}px`);
     el.style.setProperty("--glow", `${Math.round(8 + 14 * m.z)}px`);
     const cx = m.x + m.w / 2, cy = m.y + m.h / 2;
-    el.style.setProperty("--shape", shapeOf(i, cx));
+    const pts = shapeOf(i, cx);
+    el.style.setProperty("--shape", `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(", ")})`);
+    m.pts = pts; m.safe = safeRect(pts);
+    m.pal = PALS[m.k === "heatmap" || m.k === "spark" ? "amber" : PAL_ORDER[i % PAL_ORDER.length]];
     m.yaw = Math.max(-38, Math.min(38, (SW / 2 - cx) / (SW / 2) * 38));      // turned toward the centre of the room
     m.pitch = (cy - SH / 2) / (SH / 2) * -14;                                  // tilted toward the viewer's eye line
     el.style.setProperty("--lit", (0.78 + 0.22 * Math.cos(m.yaw * Math.PI / 180)).toFixed(2));
@@ -102,44 +124,53 @@
     return st;
   });
 
-  // painterly amber screen texture, cached per canvas size
-  function texture(w, h, seed) {
+  // emissive screen: dark glass in the monitor's palette, faint diagonal brushwork, darker toward the edges
+  function texture(w, h, st) {
     const c = document.createElement("canvas");
     c.width = w; c.height = h;
-    const g = c.getContext("2d");
-    const grad = g.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, "#ffd45c"); grad.addColorStop(.55, "#ffb22a"); grad.addColorStop(1, "#f39a12");
+    const g = c.getContext("2d"), P = st.pal, [r0, g0, b0] = P.ink;
+    const grad = g.createLinearGradient(0, 0, w * .3, h);
+    grad.addColorStop(0, P.hi); grad.addColorStop(1, P.lo);
     g.fillStyle = grad; g.fillRect(0, 0, w, h);
-    let s = seed * 7919;
+    let s = st.seed * 7919;
     const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
     g.lineCap = "round";
-    for (let i = 0; i < (w * h) / 110; i++) {
+    for (let i = 0; i < (w * h) / 260; i++) {
       const x = r() * w * 1.1 - 10, y = r() * h, len = 8 + r() * 24;
-      g.strokeStyle = `rgba(255,${(220 + r() * 30) | 0},${(120 + r() * 80) | 0},${.25 + r() * .35})`;
+      g.strokeStyle = `rgba(${r0},${g0},${b0},${.03 + r() * .05})`;
       g.lineWidth = 1 + r() * 2;
       g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y - len * .5); g.stroke();
     }
-    const v = g.createRadialGradient(w * .45, h * .4, 0, w * .5, h * .5, Math.max(w, h) * .75);
-    v.addColorStop(0, "rgba(255,255,255,0)"); v.addColorStop(1, "rgba(150,60,0,.35)");
+    const v = g.createRadialGradient(w * .45, h * .4, 0, w * .5, h * .5, Math.max(w, h) * .7);
+    v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.35)");
     g.fillStyle = v; g.fillRect(0, 0, w, h);
     return c;
   }
   function fit(st) {
     const dpr = Math.min(2, devicePixelRatio || 1);
     const w = Math.max(8, Math.round(st.cv.clientWidth * dpr)), h = Math.max(8, Math.round(st.cv.clientHeight * dpr));
-    if (st.cv.width !== w || st.cv.height !== h || !st.tex) { st.cv.width = w; st.cv.height = h; st.tex = texture(w, h, st.seed); }
+    if (st.cv.width !== w || st.cv.height !== h || !st.tex) {
+      st.cv.width = w; st.cv.height = h; st.tex = texture(w, h, st);
+      const [x0, y0, x1, y1] = st.safe, m = Math.min(w, h) * .04;
+      st.box = [x0 * w + m, y0 * h + m, (x1 - x0) * w - 2 * m, (y1 - y0) * h - 2 * m];
+      st.ic = st.ic || document.createElement("canvas");
+      st.ic.width = Math.max(4, Math.round(st.box[2])); st.ic.height = Math.max(4, Math.round(st.box[3]));
+    }
   }
 
-  const INK = "#3d1700", INK2 = "#7a2f00", HOT = "#c8104e", PAPER = "#fff4d6";
   const mono = (wt, px) => `${wt} ${Math.round(px)}px "JetBrains Mono", ui-monospace, monospace`;
 
   function draw(st, t) {
     fit(st);
-    const g = st.cv.getContext("2d"), w = st.cv.width, h = st.cv.height;
+    const main = st.cv.getContext("2d"), W0 = st.cv.width, H0 = st.cv.height;
+    const g = st.ic.getContext("2d"), w = st.ic.width, h = st.ic.height;      // content lives in the safe box
+    g.clearRect(0, 0, w, h);
+    const P = st.pal, [ir, ig, ib] = P.ink;
+    const INK = `rgb(${ir},${ig},${ib})`, INK2 = `rgba(${ir},${ig},${ib},.62)`, HOT = P.hot;
+    const inkA = (a) => `rgba(${ir},${ig},${ib},${a})`;
     const T = (t / 1000) * (1 + st.hover * 1.2) + st.ph;
-    g.drawImage(st.tex, 0, 0);
     g.textAlign = "left"; g.textBaseline = "alphabetic";
-    const pad = Math.max(4, Math.min(w, h) * .09), fs = Math.max(9, Math.min(h * .13, w * .075));
+    const pad = Math.max(2, Math.min(w, h) * .05), fs = Math.max(9, Math.min(h * .14, w * .075));
     const title = (s) => { g.fillStyle = INK; g.font = mono(700, fs); g.fillText(s, pad, pad + fs * .8); };
 
     switch (st.k) {
@@ -152,7 +183,7 @@
         const sweep = (T * 9) % (cols + 14);
         for (let x = 0; x < cols; x++) for (let y = 0; y < CAL[x].length; y++) {
           const v = CAL[x][y], k = v / maxDay, near = Math.max(0, 1 - Math.abs(x - sweep) / 3);
-          g.fillStyle = v ? `rgba(${(110 - 70 * k) | 0},${(40 - 30 * k) | 0},0,${.6 + .4 * k})` : `rgba(160,70,0,${.16 + near * .3})`;
+          g.fillStyle = v ? inkA(.45 + .55 * k) : inkA(.07 + near * .25);
           g.fillRect(pad + x * cell, top + y * cell, cell - gap, cell - gap);
         }
         if (sweep < cols) {
@@ -178,14 +209,14 @@
         const top = pad + fs * 1.6, base = h - pad, n = cum.length, mx = cum[n - 1] || 1;
         const prog = Math.min(1, (T * .3) % 1.4);
         const upto = Math.max(2, Math.floor(n * prog));
-        const P = (i) => [pad + (i / (n - 1)) * (w - pad * 2), base - (base - top) * (cum[i] / mx)];
-        g.fillStyle = "rgba(61,23,0,.18)"; g.beginPath(); g.moveTo(pad, base);
-        for (let i = 0; i < upto; i++) g.lineTo(...P(i));
-        g.lineTo(P(upto - 1)[0], base); g.fill();
+        const Pt = (i) => [pad + (i / (n - 1)) * (w - pad * 2), base - (base - top) * (cum[i] / mx)];
+        g.fillStyle = inkA(.14); g.beginPath(); g.moveTo(pad, base);
+        for (let i = 0; i < upto; i++) g.lineTo(...Pt(i));
+        g.lineTo(Pt(upto - 1)[0], base); g.fill();
         g.strokeStyle = INK; g.lineWidth = Math.max(2, h * .03); g.lineJoin = "round"; g.beginPath();
-        for (let i = 0; i < upto; i++) i ? g.lineTo(...P(i)) : g.moveTo(...P(i));
+        for (let i = 0; i < upto; i++) i ? g.lineTo(...Pt(i)) : g.moveTo(...Pt(i));
         g.stroke();
-        const [ex, ey] = P(upto - 1);
+        const [ex, ey] = Pt(upto - 1);
         g.fillStyle = HOT; g.beginPath(); g.arc(ex, ey, Math.max(3, h * .045) * (1 + .25 * Math.sin(T * 8)), 0, 7); g.fill();
         break;
       }
@@ -222,16 +253,17 @@
       }
       case "doc": {
         const dw = w * .44, dh = h - pad * 2;
-        g.fillStyle = PAPER; g.fillRect(pad, pad, dw, dh);
+        g.fillStyle = inkA(.12); g.fillRect(pad, pad, dw, dh);
+        g.strokeStyle = inkA(.6); g.lineWidth = 1; g.strokeRect(pad + .5, pad + .5, dw - 1, dh - 1);
         g.fillStyle = INK;
         for (let i = 0; i < 7; i++) g.fillRect(pad + dw * .1, pad + dh * (.1 + i * .12), dw * (.5 + .3 * ((i * 37) % 10) / 10), Math.max(2, h * .025));
         const p = (T * .4) % 1, sy = pad + p * dh;
-        g.fillStyle = "rgba(200,16,78,.8)"; g.fillRect(pad - 2, sy, dw + 4, Math.max(2, h * .022));
+        g.fillStyle = HOT; g.fillRect(pad - 2, sy, dw + 4, Math.max(2, h * .022));
         g.font = mono(700, fs * .85);
         const done = Math.floor(p * 5);
         ["total", "date", "tax", "vendor"].forEach((f, i) => {
-          g.fillStyle = i < done ? INK : "rgba(61,23,0,.35)";
-          g.fillText(`${f} ${i < done ? "✓" : "·"}`, pad + dw + pad * .9, pad + fs * (1 + i * 1.3));
+          g.fillStyle = i < done ? INK : inkA(.3);
+          g.fillText(`${f} ${i < done ? "✓" : "·"}`, pad + dw + pad * 1.5, pad + fs * (1 + i * 1.3));
         });
         break;
       }
@@ -241,7 +273,7 @@
         [1, .66, .33].forEach((k) => { g.beginPath(); g.arc(cx, cy, R * k, 0, 7); g.stroke(); });
         g.beginPath(); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.stroke();
         const a = T * 2.2;
-        g.fillStyle = "rgba(61,23,0,.32)"; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a - .7, a); g.fill();
+        g.fillStyle = inkA(.25); g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a - .7, a); g.fill();
         [[.4, 1.1], [.75, 2.6], [.55, 4.4], [.85, 5.5]].forEach(([rr, aa]) => {
           const lit = (((a - aa) % 6.283) + 6.283) % 6.283 < 1.3;
           g.fillStyle = lit ? HOT : INK;
@@ -256,7 +288,7 @@
           const y = pad + fs * (2.1 + i * 1.3), bw = (w - pad * 2) * .58;
           const val = Math.min(1, v + .1 * Math.sin(T * 1.8 + i * 1.7));
           g.fillStyle = INK; g.fillText(n, pad, y + fs * .3);
-          g.fillStyle = "rgba(61,23,0,.22)"; g.fillRect(w - pad - bw, y - fs * .32, bw, fs * .58);
+          g.fillStyle = inkA(.18); g.fillRect(w - pad - bw, y - fs * .32, bw, fs * .58);
           g.fillStyle = i === 3 ? HOT : INK; g.fillRect(w - pad - bw, y - fs * .32, bw * val, fs * .58);
         });
         break;
@@ -268,16 +300,25 @@
         }
         break;
       }
-      case "pulse": {
-        g.fillStyle = `rgba(255,255,255,${.12 + .2 * Math.sin(T * 3)})`; g.fillRect(0, 0, w, h);
-        break;
-      }
-      default: break; // "glow": a bare lit screen
+      default: break; // "glow" / "pulse": a bare lit screen
     }
-    g.fillStyle = "rgba(90,30,0,.07)";
-    for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
+
+    // compose: glass, glowing content in the safe box, then a trim line that follows this screen's own outline
+    main.drawImage(st.tex, 0, 0);
+    if (st.k === "pulse") { main.fillStyle = inkA(.12 + .12 * Math.sin(T * 3)); main.fillRect(0, 0, W0, H0); }
+    main.save(); main.shadowColor = inkA(.8); main.shadowBlur = Math.max(3, Math.min(W0, H0) * .04);
+    main.drawImage(st.ic, st.box[0], st.box[1]); main.restore();
+    const inset = Math.max(2, Math.min(W0, H0) * .035), cxp = W0 / 2, cyp = H0 / 2;
+    const P2 = st.pts.map(([x, y]) => { const X = x / 100 * W0, Y = y / 100 * H0; return [X + (cxp - X) / Math.max(cxp, 1) * inset * 1.2, Y + (cyp - Y) / Math.max(cyp, 1) * inset * 1.2]; });
+    main.strokeStyle = inkA(.5); main.lineWidth = Math.max(1, W0 / 260); main.beginPath();
+    P2.forEach(([x, y], k) => (k ? main.lineTo(x, y) : main.moveTo(x, y))); main.closePath(); main.stroke();
+    // corner ticks where the outline bends, like UI brackets hugging the shape
+    main.fillStyle = HOT;
+    P2.forEach(([x, y]) => main.fillRect(x - 1.5, y - 1.5, 3, 3));
+    main.fillStyle = "rgba(0,0,0,.2)";
+    for (let y = 0; y < H0; y += 3) main.fillRect(0, y, W0, 1);
     const since = t - st.on;
-    if (since < 300) { g.fillStyle = `rgba(255,255,255,${Math.max(0, 1 - since / 300)})`; g.fillRect(0, 0, w, h); }
+    if (since < 300) { main.fillStyle = `rgba(255,255,255,${Math.max(0, 1 - since / 300)})`; main.fillRect(0, 0, W0, H0); }
   }
 
   // ------------------------------------------------ console LEDs
