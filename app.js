@@ -12,11 +12,9 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   // ------------------------------------------------ hologram
-  const portraits = Array.from({ length: scene.holo.n }, (_, i) => `assets/holo/p${i}.png`);
-  portraits.forEach((s) => { new Image().src = s; });
-  let current = 0, hovering = false;
-  const show = (i) => { current = i; pMain.src = pR.src = pB.src = portraits[i]; };
-  show(0);
+  // one animated voxel sequence: 3 photos + 4 video clips with pixel-rebuild transitions
+  pMain.src = pR.src = pB.src = "assets/holo.webp";
+  let hovering = false;
   function glitch(ms) {
     holo.classList.add("glitch");
     clearTimeout(glitch.t);
@@ -24,9 +22,7 @@
   }
   holo.classList.add("materialize");
   setTimeout(() => holo.classList.remove("materialize"), 1200);
-  const order = [0, 1, 0, 2, 3, 0, 4, 1, 0, 2, 4, 3];
-  let step = 0;
-  if (!reduce) setInterval(() => { step = (step + 1) % order.length; show(order[step]); glitch(hovering ? 1e9 : 170); }, 650);
+  if (!reduce) (function soft() { glitch(140); setTimeout(soft, 3500 + Math.random() * 3000); })();   // gentle, occasional
 
   // ------------------------------------------------ data
   const CAL = scene.calendar, WEEKLY = scene.weekly;
@@ -293,7 +289,7 @@
   stage.addEventListener("pointerleave", () => { auto = true; });
   holo.addEventListener("pointerenter", () => { hovering = true; glitch(1e9); });
   holo.addEventListener("pointerleave", () => { hovering = false; holo.classList.remove("glitch"); });
-  holo.addEventListener("click", () => { show((current + 1) % portraits.length); glitch(400); });
+  holo.addEventListener("click", () => glitch(450));
   holo.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); holo.click(); } });
 
   const layers = document.querySelectorAll(".layer[data-depth]");
