@@ -80,11 +80,11 @@
     }
     return best;
   }
-  const PALS = {
-    amber: { lo: "#3a1404", hi: "#a8500c", ink: [255, 204, 92], hot: "#ff4a6e" },
-    ember: { lo: "#3c0810", hi: "#a82c1c", ink: [255, 128, 84], hot: "#ffd35a" },
-    rose: { lo: "#300830", hi: "#8e1a66", ink: [255, 128, 200], hot: "#ffd35a" },
-    ice: { lo: "#06203a", hi: "#0c5c8e", ink: [126, 232, 255], hot: "#ff4a9a" },
+  const PALS = {   // lit yellow panels with dark orange line work (reference palette), tones vary slightly
+    amber: { lo: "#e87a04", hi: "#ffbc0e", ink: [140, 56, 0], hot: "#c8102e" },
+    ember: { lo: "#e06a04", hi: "#fcaa0a", ink: [128, 44, 0], hot: "#c8102e" },
+    rose: { lo: "#ee8c08", hi: "#ffc41e", ink: [150, 60, 0], hot: "#c8102e" },
+    ice: { lo: "#f0960e", hi: "#ffca28", ink: [150, 66, 4], hot: "#c8102e" },
   };
   const PAL_ORDER = ["amber", "ember", "amber", "ice", "amber", "rose", "amber", "ember"];
   const wrap = $("monitors");
@@ -129,21 +129,24 @@
     const c = document.createElement("canvas");
     c.width = w; c.height = h;
     const g = c.getContext("2d"), P = st.pal, [r0, g0, b0] = P.ink;
-    const grad = g.createLinearGradient(0, 0, w * .3, h);
+    const grad = g.createRadialGradient(w * .45, h * .42, 0, w * .5, h * .5, Math.max(w, h) * .62);
     grad.addColorStop(0, P.hi); grad.addColorStop(1, P.lo);
     g.fillStyle = grad; g.fillRect(0, 0, w, h);
     let s = st.seed * 7919;
     const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
     g.lineCap = "round";
-    for (let i = 0; i < (w * h) / 260; i++) {
+    for (let i = 0; i < (w * h) / 160; i++) {                 // light brush strokes
       const x = r() * w * 1.1 - 10, y = r() * h, len = 8 + r() * 24;
-      g.strokeStyle = `rgba(${r0},${g0},${b0},${.03 + r() * .05})`;
+      g.strokeStyle = `rgba(255,${(205 + r() * 30) | 0},${(70 + r() * 60) | 0},${.18 + r() * .25})`;
       g.lineWidth = 1 + r() * 2;
       g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y - len * .5); g.stroke();
     }
-    const v = g.createRadialGradient(w * .45, h * .4, 0, w * .5, h * .5, Math.max(w, h) * .7);
-    v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.35)");
-    g.fillStyle = v; g.fillRect(0, 0, w, h);
+    const pts = Array.from({ length: Math.max(6, (w * h / 2600) | 0) }, () => [r() * w, r() * h]);
+    g.strokeStyle = `rgba(${r0},${g0},${b0},.22)`; g.lineWidth = Math.max(1, w / 320);
+    pts.forEach(([x, y], i) => {                              // faint cell network, like the reference screens
+      pts.map(([a, b], j) => [Math.hypot(a - x, b - y), j]).filter(([, j]) => j !== i).sort((p, q) => p[0] - q[0]).slice(0, 3)
+        .forEach(([, j]) => { g.beginPath(); g.moveTo(x, y); g.lineTo(...pts[j]); g.stroke(); });
+    });
     return c;
   }
   function fit(st) {
@@ -305,8 +308,8 @@
 
     // compose: glass, glowing content in the safe box, then a trim line that follows this screen's own outline
     main.drawImage(st.tex, 0, 0);
-    if (st.k === "pulse") { main.fillStyle = inkA(.12 + .12 * Math.sin(T * 3)); main.fillRect(0, 0, W0, H0); }
-    main.save(); main.shadowColor = inkA(.8); main.shadowBlur = Math.max(3, Math.min(W0, H0) * .04);
+    if (st.k === "pulse") { main.fillStyle = `rgba(255,240,170,${.12 + .12 * Math.sin(T * 3)})`; main.fillRect(0, 0, W0, H0); }
+    main.save();
     main.drawImage(st.ic, st.box[0], st.box[1]); main.restore();
     const inset = Math.max(2, Math.min(W0, H0) * .035), cxp = W0 / 2, cyp = H0 / 2;
     const P2 = st.pts.map(([x, y]) => { const X = x / 100 * W0, Y = y / 100 * H0; return [X + (cxp - X) / Math.max(cxp, 1) * inset * 1.2, Y + (cyp - Y) / Math.max(cyp, 1) * inset * 1.2]; });
@@ -315,7 +318,7 @@
     // corner ticks where the outline bends, like UI brackets hugging the shape
     main.fillStyle = HOT;
     P2.forEach(([x, y]) => main.fillRect(x - 1.5, y - 1.5, 3, 3));
-    main.fillStyle = "rgba(0,0,0,.2)";
+    main.fillStyle = "rgba(110,40,0,.06)";
     for (let y = 0; y < H0; y += 3) main.fillRect(0, y, W0, 1);
     const since = t - st.on;
     if (since < 300) { main.fillStyle = `rgba(255,255,255,${Math.max(0, 1 - since / 300)})`; main.fillRect(0, 0, W0, H0); }
