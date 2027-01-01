@@ -40,21 +40,34 @@
     { x: 150, y: 16, w: 46, h: 28, z: .35, r: -8, k: "glow" },
     { x: 300, y: 58, w: 36, h: 22, z: .33, r: 10, k: "pulse" },
     { x: 36, y: 186, w: 58, h: 36, z: .4, r: 6, k: "mini" },
-    { x: 396, y: 402, w: 50, h: 30, z: .4, r: -5, k: "glow" },
+    { x: 300, y: 424, w: 50, h: 30, z: .4, r: -5, k: "glow" },
     { x: 905, y: 238, w: 46, h: 30, z: .4, r: 12, k: "mini" },
     { x: 520, y: 14, w: 62, h: 36, z: .45, r: 4, k: "pulse" },
-    { x: 454, y: 246, w: 40, h: 24, z: .38, r: -10, k: "glow" },
+    { x: 350, y: 70, w: 40, h: 24, z: .38, r: -10, k: "glow" },
     { x: 22, y: 416, w: 64, h: 38, z: .45, r: -12, k: "mini" },
-    { x: 462, y: 146, w: 158, h: 90, z: .72, r: 5, k: "code", label: "ocr(doc) → Schema.validate() → render()" },
-    { x: 836, y: 132, w: 128, h: 74, z: .7, r: -9, k: "wave", label: "speech emotion · audio + text fusion" },
-    { x: 786, y: 284, w: 150, h: 94, z: .8, r: 4, k: "doc", label: "document → schema-validated JSON" },
-    { x: 640, y: 190, w: 150, h: 72, z: .76, r: -4, k: "weekly", label: `commit frequency · last ${WEEKLY.length} weeks` },
-    { x: -18, y: 54, w: 112, h: 82, z: .68, r: 12, k: "radar", label: "agents online" },
-    { x: 582, y: 24, w: 318, h: 146, z: 1.0, r: -3, k: "heatmap", label: `${scene.total} contributions in the last year` },
-    { x: 780, y: 394, w: 236, h: 112, z: 1.12, r: 6, k: "spark", label: `${scene.commits} commits · last 12 months` },
-    { x: -64, y: 300, w: 170, h: 118, z: 1.15, r: -10, k: "status", label: "system status" },
+    { x: 120, y: 120, w: 158, h: 90, z: .72, r: 5, k: "code", label: "ocr(doc) → Schema.validate() → render()" },
+    { x: 872, y: 196, w: 104, h: 68, z: .7, r: -9, k: "wave", label: "speech emotion · audio + text fusion" },
+    { x: 150, y: 240, w: 150, h: 94, z: .8, r: 4, k: "doc", label: "document → schema-validated JSON" },
+    { x: 660, y: 192, w: 150, h: 72, z: .76, r: -4, k: "weekly", label: `commit frequency · last ${WEEKLY.length} weeks` },
+    { x: -18, y: 28, w: 112, h: 82, z: .68, r: 12, k: "radar", label: "agents online" },
+    { x: 636, y: 14, w: 310, h: 142, z: 1.0, r: -3, k: "heatmap", label: `${scene.total} contributions in the last year` },
+    { x: -30, y: 378, w: 236, h: 112, z: 1.12, r: 6, k: "spark", label: `${scene.commits} commits · last 12 months` },
+    { x: -60, y: 150, w: 150, h: 106, z: 1.15, r: -10, k: "status", label: "system status" },
   ];
 
+  // Irregular outlines (never plain rectangles), mirrored on the right half so every screen leans toward the hologram.
+  const SHAPES = {
+    trap: [[0, 0], [100, 14], [100, 90], [0, 100]],
+    pent: [[20, 0], [100, 0], [100, 75], [75, 100], [0, 100], [0, 30]],
+    wedge: [[0, 0], [100, 0], [100, 60], [65, 100], [0, 100]],
+    slant: [[8, 0], [100, 0], [92, 100], [0, 100]],
+    tri: [[0, 0], [100, 25], [80, 100], [0, 100]],
+  };
+  const ORDER = ["trap", "pent", "slant", "wedge", "tri", "trap", "wedge", "pent"];
+  const shapeOf = (i, cx) => {
+    const pts = SHAPES[ORDER[i % ORDER.length]].map(([x, y]) => (cx > SW / 2 ? [100 - x, y] : [x, y]));
+    return `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(", ")})`;
+  };
   const wrap = $("monitors");
   const mons = L.map((m, i) => {
     const far = m.z < .5;
@@ -67,6 +80,11 @@
     el.style.setProperty("--dx", `${(6 * m.z).toFixed(1)}px`);
     el.style.setProperty("--dy", `${(8 * m.z).toFixed(1)}px`);
     el.style.setProperty("--glow", `${Math.round(8 + 14 * m.z)}px`);
+    const cx = m.x + m.w / 2, cy = m.y + m.h / 2;
+    el.style.setProperty("--shape", shapeOf(i, cx));
+    m.yaw = Math.max(-38, Math.min(38, (SW / 2 - cx) / (SW / 2) * 38));      // turned toward the centre of the room
+    m.pitch = (cy - SH / 2) / (SH / 2) * -14;                                  // tilted toward the viewer's eye line
+    el.style.setProperty("--lit", (0.78 + 0.22 * Math.cos(m.yaw * Math.PI / 180)).toFixed(2));
     el.innerHTML = `<div class="bezel"><canvas></canvas></div>${far ? "" : '<i class="led"></i>'}`;
     if (!far) { el.tabIndex = 0; el.setAttribute("aria-label", m.label); }
     wrap.appendChild(el);
@@ -307,7 +325,7 @@
       const rot = m.hover ? m.r * .3 : m.r + Math.sin(s * m.fr * 6.28 + m.ph) * m.ra;
       const px = -tx * m.z * 34, py = -ty * m.z * 22;
       m.el.style.transform = `translate(${(px + fx).toFixed(2)}px, ${(py + fy).toFixed(2)}px) rotate(${rot.toFixed(2)}deg) ` +
-        `rotateY(${(tx * 12 * m.z).toFixed(2)}deg) rotateX(${(-ty * 9 * m.z).toFixed(2)}deg) scale(${m.hover ? 1.14 : 1}, ${(m.hover ? 1.14 : 1) * on})`;
+        `perspective(${Math.round(500 + 400 * m.z)}px) rotateY(${(m.yaw + tx * 12 * m.z).toFixed(2)}deg) rotateX(${(m.pitch - ty * 9 * m.z).toFixed(2)}deg) scale(${m.hover ? 1.14 : 1}, ${(m.hover ? 1.14 : 1) * on})`;
       m.el.style.opacity = on ? fl : 0;
       if (m.led) m.led.style.background = Math.floor(t / 420 + m.ph) % 5 ? "#2ee6ff" : "#ff4f9a";
     }
