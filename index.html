@@ -7,61 +7,159 @@
   <meta name="description" content="Bui Quang Huy — Applied AI Engineer in Ho Chi Minh City: document AI agents, MCP tooling, LLM fine-tuning and multimodal research." />
   <meta property="og:title" content="Bui Quang Huy · Applied AI Engineer" />
   <meta property="og:description" content="Document AI agents, MCP tooling, LLM fine-tuning and multimodal research." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <main>
+    <!-- ================= HERO ================= -->
     <section class="hero" aria-label="Interactive hologram">
       <div class="stage" id="stage">
-        <div class="layer space" data-depth="0.15"><img src="assets/space.jpg" alt="" /></div>
-        <canvas class="layer stars" id="stars" data-depth="0.25"></canvas>
-        <div class="layer monitors" id="monitors"></div>
-        <div class="beam" id="beam"></div>
-        <div class="holo" id="holo" tabindex="0" aria-label="Hologram of Bui Quang Huy — hover to glitch">
+        <div class="layer space" data-depth="0.12"><img src="assets/space.jpg" alt="" /></div>
+        <canvas class="layer stars" id="stars" data-depth="0.22"></canvas>
+        <div class="monitors" id="monitors"></div>
+        <div class="beam"></div>
+        <div class="holo" id="holo" tabindex="0" aria-label="Hologram of Bui Quang Huy. Hover to glitch, click to switch.">
           <div class="holo-inner" id="holoInner">
             <img class="p main" id="pMain" alt="Bui Quang Huy as a golden voxel hologram" />
             <img class="p ghost r" id="pR" alt="" />
             <img class="p ghost b" id="pB" alt="" />
           </div>
         </div>
-        <div class="console" aria-hidden="true">
-          <div class="leds" id="leds"></div>
-        </div>
+        <div class="console" aria-hidden="true"><div class="leds" id="leds"></div></div>
         <div class="panel" id="panel">
-          <h1 class="glitch" data-text="BUI QUANG HUY">BUI QUANG HUY</h1>
+          <p class="panel-kicker">SIGNAL · HO CHI MINH CITY</p>
+          <h1>Bui Quang Huy</h1>
           <dl>
-            <dt>ROLE</dt><dd>APPLIED AI ENGINEER</dd>
-            <dt>BASE</dt><dd>HO CHI MINH CITY</dd>
-            <dt>STACK</dt><dd>LLM · MCP · OCR · CV</dd>
-            <dt>NOW</dt><dd>AI ENGINEER INTERN @ AITC</dd>
-            <dt>STATUS</dt><dd>ONLINE<span class="cursor">_</span></dd>
+            <dt>Role</dt><dd>Applied AI Engineer</dd>
+            <dt>Now</dt><dd>AI Engineer Intern @ AITC</dd>
+            <dt>Stack</dt><dd>LLM · MCP · OCR · CV</dd>
+            <dt>Status</dt><dd><span class="dot"></span>Online</dd>
           </dl>
         </div>
         <div class="tooltip" id="tip" role="status"></div>
         <div class="scan"></div>
-        <div class="halftone"></div>
       </div>
-      <p class="hint">move your cursor · hover the hologram · hover the screens</p>
+      <p class="hint">Move your cursor · hover the hologram and the screens · click the hologram</p>
     </section>
 
-    <section class="cards">
-      <a class="card wide tilt" href="https://github.com/QuangHuyUte"><img src="assets/cards/now.svg" alt="Now: AI Engineer Intern at AITC — document AI agent, MCP servers, Company Brain" /></a>
-      <div class="grid">
-        <a class="card tilt" href="https://github.com/QuangHuyUte/An-Acoustic-Text-Fusion-Approach-for-Predicting-Categorical-and-Dimensional-Speech-Emotions"><img src="assets/cards/project-ser.svg" alt="Speech Emotion Recognition — 74.0% WA" /></a>
-        <a class="card tilt" href="https://github.com/QuangHuyUte/PHQ_9_Based_Depression_Intake_Clinical_Copilot"><img src="assets/cards/project-phq9.svg" alt="PHQ-9 Clinical Copilot" /></a>
-        <a class="card tilt" href="https://github.com/QuangHuyUte/NCKH_BM3"><img src="assets/cards/project-bm3.svg" alt="BM3Fusion multimodal recommendation" /></a>
-        <a class="card tilt" href="https://github.com/QuangHuyUte/physical_questions_qwen"><img src="assets/cards/project-physics.svg" alt="Physics QA with Qwen" /></a>
+    <!-- ================= NOW ================= -->
+    <section class="block">
+      <header class="block-head">
+        <p class="kicker">Now · Oct 2026 – present</p>
+        <h2>AI Engineer Intern @ AITC</h2>
+      </header>
+      <div class="now-grid">
+        <article class="card tilt" style="--acc: var(--cyan)">
+          <h3>Document AI agent</h3>
+          <p>OCRs financial and contract documents with on-prem models, extracts fields into schema-validated JSON and fills Word/Excel forms, with human review.</p>
+        </article>
+        <article class="card tilt" style="--acc: var(--mag)">
+          <h3>MCP servers</h3>
+          <p>Hosts and customizes MCP servers so staff use the same document and project tools from their own Claude.</p>
+        </article>
+        <article class="card tilt" style="--acc: var(--amber)">
+          <h3>Company Brain</h3>
+          <p>Designing a cross-project knowledge base for people and AI agents. Agents propose updates; people approve.</p>
+        </article>
       </div>
-      <div class="card wide tilt"><img src="assets/cards/research.svg" alt="Research in progress: chromosome analysis and medical VQA" /></div>
-      <div class="card wide tilt"><img src="assets/cards/toolkit.svg" alt="Toolkit" /></div>
-      <div class="card wide tilt"><img src="assets/cards/journey.svg" alt="Journey 2023–2027 and certifications" /></div>
+      <p class="note">Internal work under NDA: no code, client names or data are shared here.</p>
+    </section>
+
+    <!-- ================= PROJECTS ================= -->
+    <section class="block">
+      <header class="block-head">
+        <p class="kicker">Selected work</p>
+        <h2>Projects</h2>
+      </header>
+      <div class="proj-grid">
+        <a class="card proj tilt" style="--acc: var(--mag)" href="https://github.com/QuangHuyUte/An-Acoustic-Text-Fusion-Approach-for-Predicting-Categorical-and-Dimensional-Speech-Emotions">
+          <span class="num">01</span>
+          <p class="kicker">Multimodal · Team lead</p>
+          <h3>Speech Emotion Recognition</h3>
+          <p class="metric">74.0% <small>weighted accuracy</small></p>
+          <p>Acoustic + transcript fusion with attention for emotion classes and Valence–Arousal–Dominance. 0.661 mean CCC on 10-fold IEMOCAP.</p>
+          <ul class="tags"><li>PyTorch</li><li>Emotion2Vec</li><li>Multi-task</li></ul>
+        </a>
+        <a class="card proj tilt" style="--acc: var(--cyan)" href="https://github.com/QuangHuyUte/PHQ_9_Based_Depression_Intake_Clinical_Copilot">
+          <span class="num">02</span>
+          <p class="kicker">LLM · Research prototype</p>
+          <h3>PHQ-9 Clinical Copilot</h3>
+          <p class="metric">3 <small>QLoRA adapters</small></p>
+          <p>Suggests follow-up questions and drafts evidence-linked records. Evidence retrieval and deterministic validation over 100 synthetic cases. Not a diagnostic tool.</p>
+          <ul class="tags"><li>QLoRA</li><li>JSON Schema</li><li>Retrieval</li></ul>
+        </a>
+        <a class="card proj tilt" style="--acc: var(--amber)" href="https://github.com/QuangHuyUte/NCKH_BM3">
+          <span class="num">03</span>
+          <p class="kicker">Recommender · Research</p>
+          <h3>BM3Fusion</h3>
+          <p class="metric">0.0935 <small>Recall@50</small></p>
+          <p>Multimodal recommendation fusing text, image and collaborative signals with sampled-negative BPR. NDCG@20 0.0253 on Amazon Baby.</p>
+          <ul class="tags"><li>PyTorch</li><li>CLIP</li><li>BPR</li></ul>
+        </a>
+        <a class="card proj tilt" style="--acc: var(--vio)" href="https://github.com/QuangHuyUte/physical_questions_qwen">
+          <span class="num">04</span>
+          <p class="kicker">LLM fine-tuning · Solo</p>
+          <h3>Physics QA with Qwen</h3>
+          <p class="metric">Qwen2.5 <small>QLoRA tuned</small></p>
+          <p>Instruction-tuned pipeline for conceptual and numerical questions. Routing, schema parsing and deterministic solvers keep formula, number and unit auditable.</p>
+          <ul class="tags"><li>Hugging Face</li><li>QLoRA</li><li>Evaluation</li></ul>
+        </a>
+      </div>
+      <p class="also">Also built: <a href="https://github.com/QuangHuyUte/Employee_Assessment_System">Employee Assessment System</a> (Product Owner, Scrum team of 8) · <a href="https://github.com/QuangHuyUte/weighted-astar-visualizer">Weighted A* Visualizer</a> · <a href="https://github.com/QuangHuyUte/Movie-Revenue-Rating-SVM-vs-XGBoost">Film Score &amp; Revenue AI</a></p>
+    </section>
+
+    <!-- ================= RESEARCH ================= -->
+    <section class="block">
+      <header class="block-head">
+        <p class="kicker">In the lab · targeting 2027 conferences</p>
+        <h2>Research in progress</h2>
+      </header>
+      <div class="two">
+        <article class="card tilt" style="--acc: var(--cyan)"><h3><span class="live"></span>Chromosome analysis</h3><p>Computer vision for karyotype images.</p></article>
+        <article class="card tilt" style="--acc: var(--mag)"><h3><span class="live"></span>Medical VQA</h3><p>Visual question answering on chest X-rays.</p></article>
+      </div>
+    </section>
+
+    <!-- ================= TOOLKIT ================= -->
+    <section class="block">
+      <header class="block-head">
+        <p class="kicker">Only what my projects and work actually use</p>
+        <h2>Toolkit</h2>
+      </header>
+      <div class="toolkit">
+        <div><h4 style="--acc: var(--cyan)">LLM systems</h4><ul class="chips"><li>MCP</li><li>Tool calling</li><li>JSON Schema</li><li>Document OCR</li><li>QLoRA</li><li>Claude API</li></ul></div>
+        <div><h4 style="--acc: var(--mag)">Machine learning</h4><ul class="chips"><li>PyTorch</li><li>Hugging Face</li><li>Multimodal fusion</li><li>Evaluation</li></ul></div>
+        <div><h4 style="--acc: var(--amber)">Backend &amp; data</h4><ul class="chips"><li>Python</li><li>FastAPI</li><li>MongoDB</li><li>PostgreSQL</li><li>Git</li></ul></div>
+      </div>
+    </section>
+
+    <!-- ================= JOURNEY ================= -->
+    <section class="block">
+      <header class="block-head">
+        <p class="kicker">2023 → 2027 · GPA 3.28 / 4.00</p>
+        <h2>Journey</h2>
+      </header>
+      <ol class="timeline">
+        <li style="--acc: var(--cyan)"><time>2023</time><b>IT @ HCMUTE</b><span>the foundation</span></li>
+        <li style="--acc: var(--amber)"><time>10/2025</time><b>AWS Academy</b><span>Cloud Foundations</span></li>
+        <li style="--acc: var(--mag)"><time>2026</time><b>Research</b><span>SER · BM3Fusion · PHQ-9</span></li>
+        <li style="--acc: var(--cyan)"><time>05/2026</time><b>Scrum + IELTS 6.5</b><span>Product Owner</span></li>
+        <li style="--acc: var(--amber)"><time>10/2026</time><b>AITC</b><span>AI Engineer Intern</span></li>
+        <li style="--acc: var(--mag)"><time>11/2026</time><b>CCAR-F</b><span>Anthropic certified</span></li>
+        <li style="--acc: var(--vio)"><time>2027</time><b>B.IT</b><span>expected</span></li>
+      </ol>
     </section>
 
     <footer>
-      <a href="https://github.com/QuangHuyUte">GitHub</a>
-      <a href="https://www.linkedin.com/in/quang-huy-9814b1388/">LinkedIn</a>
-      <a href="mailto:huygialai2005@gmail.com">Email</a>
-      <p>Build with curiosity · Measure with care · Explain with clarity</p>
+      <p class="footer-title">Let’s build something useful.</p>
+      <nav>
+        <a href="https://github.com/QuangHuyUte">GitHub</a>
+        <a href="https://www.linkedin.com/in/quang-huy-9814b1388/">LinkedIn</a>
+        <a href="mailto:huygialai2005@gmail.com">Email</a>
+      </nav>
     </footer>
   </main>
   <script src="app.js"></script>
