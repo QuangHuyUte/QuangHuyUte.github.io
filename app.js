@@ -399,3 +399,84 @@
     card.addEventListener("pointerleave", () => { card.style.transform = ""; });
   });
 })();
+
+// ------------------------------------------------ project diagrams: small live model schematics
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const CYCLE = 4;                                             // seconds for one pass of data through a model
+  const COL = [12, 124, 236, 348, 460], NW = 88;              // five columns in a 560 x 280 drawing
+  // glyphs drawn inside a node's lower area (x, y = top-left of that area, w x h)
+  const G = {
+    wave: (x, y, w, h) => {
+      let d = ""; for (let i = 0; i <= 80; i++) { const px = x + i * 1.5, py = y + h / 2 + Math.sin(i / 2.2) * Math.sin(i / 9) * h * .42; d += (i ? "L" : "M") + px.toFixed(1) + " " + py.toFixed(1); }
+      return `<clipPath id="cw${x}${y}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath><g clip-path="url(#cw${x}${y})"><path class="inks wave" d="${d}"/></g>`;
+    },
+    lines: (x, y, w, h) => [.9, .65, .8].map((k, i) => `<rect class="dim" x="${x}" y="${y + 3 + i * 8}" width="${w * k}" height="3" rx="1.5"/>`).join(""),
+    chat: (x, y, w) => `<rect class="dim" x="${x}" y="${y + 1}" width="${w * .62}" height="10" rx="4"/><rect class="ink" x="${x + w * .35}" y="${y + 15}" width="${w * .62}" height="10" rx="4"/>`,
+    image: (x, y, w, h) => `<rect class="inks" x="${x}" y="${y}" width="${w}" height="${h}" rx="2"/><path class="ink" d="M${x + 4} ${y + h - 3}l${w * .3} ${-h * .55} ${w * .2} ${h * .3} ${w * .15} ${-h * .15} ${w * .25} ${h * .4}z"/><circle class="ink" cx="${x + w * .78}" cy="${y + h * .3}" r="3"/>`,
+    graph: (x, y, w, h) => {
+      const P = [[.1, .3], [.45, .1], [.8, .35], [.35, .8], [.75, .85]].map(([a, b]) => [x + a * w, y + b * h]);
+      const E = [[0, 1], [1, 2], [0, 3], [3, 4], [2, 4], [1, 3]];
+      return E.map(([a, b]) => `<line class="inks" stroke-width="1" x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}"/>`).join("") + P.map(([a, b]) => `<circle class="ink" cx="${a}" cy="${b}" r="3"/>`).join("");
+    },
+    chips: (x, y, w) => ["happy", "sad", "angry", "calm"].map((t, i) => `<text class="sub chip" style="animation-delay:${i * 1.6}s" x="${x + (i % 2) * w * .52}" y="${y + 9 + Math.floor(i / 2) * 13}">${t}</text>`).join(""),
+    bars: (x, y, w, h) => ["V", "A", "D"].map((t, i) => `<rect class="ink bar" style="animation-delay:${i * .5}s" x="${x + 6 + i * 26}" y="${y}" width="12" height="${h - 11}"/><text class="sub" x="${x + 8 + i * 26}" y="${y + h}">${t}</text>`).join(""),
+    list: (x, y, w) => [1, .8, .7, .55].map((k, i) => `<rect class="${i ? "dim" : "ink tick"}" x="${x}" y="${y + i * 7}" width="${w * k}" height="4" rx="2"/>`).join(""),
+    json: (x, y) => `<text class="sub" x="${x}" y="${y + 9}">{item: 4,</text><text class="sub" x="${x}" y="${y + 21}"> cite:[3,7]}</text>`,
+    check: (x, y) => `<path class="inks tick" stroke-width="2.4" d="M${x + 24} ${y + 10}l8 8 16-16"/>`,
+    formula: (x, y) => `<text class="sub" x="${x}" y="${y + 9}">v = d / t</text><text class="sub tick" x="${x}" y="${y + 22}">= 12 m/s</text>`,
+    fork: (x, y) => `<path class="inks" d="M${x + 6} ${y + 12}h18M${x + 24} ${y + 12}l18-9M${x + 24} ${y + 12}l18 9"/>`,
+  };
+  // node: [id, col, y, label, sub, glyph, kind]   edge: [from, to]
+  const D = {
+    ser: { nodes: [["audio", 0, 36, "Audio", "", "wave", "in"], ["text", 0, 180, "Transcript", "", "lines", "in"],
+        ["ae", 1, 36, "Acoustic", "encoder", "", "op"], ["te", 1, 180, "Text", "encoder", "", "op"], ["fu", 2, 108, "Attention", "fusion", "", "op"],
+        ["cls", 3, 36, "Classifier", "emotion head", "", "op"], ["reg", 3, 180, "Regressor", "VAD head", "", "op"],
+        ["emo", 4, 36, "Emotion", "", "chips", "out"], ["vad", 4, 180, "Dimensions", "", "bars", "out"]],
+      edges: [["audio", "ae"], ["text", "te"], ["ae", "fu"], ["te", "fu"], ["fu", "cls"], ["fu", "reg"], ["cls", "emo"], ["reg", "vad"]] },
+    phq: { nodes: [["int", 0, 108, "Interview", "", "chat", "in"], ["cue", 1, 108, "Cue", "extraction", "", "op"],
+        ["ret", 2, 36, "Evidence", "retrieval", "", "op"], ["llm", 2, 180, "LLM", "adapters", "", "op"], ["rule", 3, 108, "Rule", "checks", "check", "op"],
+        ["rec", 4, 108, "Record", "", "json", "out"]],
+      edges: [["int", "cue"], ["cue", "ret"], ["cue", "llm"], ["ret", "rule"], ["llm", "rule"], ["rule", "rec"]] },
+    bm3: { nodes: [["img", 0, 14, "Image", "", "image", "in"], ["txt", 0, 108, "Text", "", "lines", "in"], ["ui", 0, 202, "Interactions", "", "graph", "in"],
+        ["ie", 1, 14, "Vision", "encoder", "", "op"], ["tex", 1, 108, "Text", "encoder", "", "op"], ["ge", 1, 202, "Graph", "encoder", "", "op"],
+        ["fu", 2, 108, "Fused", "item vector", "", "op"], ["bpr", 3, 108, "Pairwise", "ranking", "", "op"], ["top", 4, 108, "Top-k", "", "list", "out"]],
+      edges: [["img", "ie"], ["txt", "tex"], ["ui", "ge"], ["ie", "fu"], ["tex", "fu"], ["ge", "fu"], ["fu", "bpr"], ["bpr", "top"]] },
+    phys: { nodes: [["q", 0, 108, "Question", "", "lines", "in"], ["rt", 1, 108, "Router", "", "fork", "op"],
+        ["llm", 2, 36, "Fine-tuned", "LLM", "", "op"], ["sol", 2, 180, "Solver", "deterministic", "", "op"], ["sch", 3, 108, "Schema", "parse", "check", "op"],
+        ["ans", 4, 108, "Answer", "", "formula", "out"]],
+      edges: [["q", "rt"], ["rt", "llm"], ["rt", "sol"], ["llm", "sch"], ["sol", "sch"], ["sch", "ans"]] },
+  };
+  const NH = 64;
+  for (const el of document.querySelectorAll(".screen[data-diagram]")) {
+    const spec = D[el.dataset.diagram]; if (!spec) continue;
+    const N = Object.fromEntries(spec.nodes.map(([id, c, y, label, sub, glyph, kind]) => [id, { c, x: COL[c], y, label, sub, glyph, kind }]));
+    const step = CYCLE / 5;                                   // a packet crosses one column gap per step
+    let wires = "", packets = "", nodes = "";
+    for (const [a, b] of spec.edges) {
+      const A = N[a], B = N[b];
+      const x1 = A.x + NW, y1 = A.y + NH / 2, x2 = B.x, y2 = B.y + NH / 2, mx = (x1 + x2) / 2;
+      const d = `M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`;
+      wires += `<path class="wire" d="${d}"/>`;
+      if (!reduce) {
+        const t0 = (A.c * step) / CYCLE, t1 = ((A.c + 1) * step) / CYCLE;
+        const kt = `0;${t0.toFixed(3)};${t1.toFixed(3)};1`;
+        packets += `<circle class="pk" r="3.4"><animateMotion dur="${CYCLE}s" repeatCount="indefinite" path="${d}" keyPoints="0;0;1;1" keyTimes="${kt}" calcMode="linear"/>` +
+          `<animate attributeName="opacity" dur="${CYCLE}s" repeatCount="indefinite" values="0;1;1;0" keyTimes="${kt}" calcMode="discrete"/></circle>`;
+      }
+    }
+    for (const n of Object.values(N)) {
+      const { x, y } = n, c = 7;
+      const shape = `${x + c},${y} ${x + NW},${y} ${x + NW},${y + NH - c} ${x + NW - c},${y + NH} ${x},${y + NH} ${x},${y + c}`;
+      nodes += `<polygon class="node ${n.kind}" points="${shape}"/>`;
+      nodes += `<polygon class="flash" points="${shape}" style="animation-delay:${(n.c * step).toFixed(2)}s"/>`;
+      nodes += `<text class="lbl" x="${x + 8}" y="${y + 17}">${n.label}</text>`;
+      if (n.sub) nodes += `<text class="sub" x="${x + 8}" y="${y + 31}">${n.sub}</text>`;
+      if (n.glyph) nodes += G[n.glyph](x + 8, y + (n.sub ? 38 : 26), NW - 16, NH - (n.sub ? 44 : 32));
+      if (n.kind === "op" && !n.glyph) nodes += `<rect class="dim" x="${x + 8}" y="${y + NH - 14}" width="${NW - 16}" height="4" rx="2"/>` +
+        `<rect class="ink prog" style="animation-duration:${1.2 + n.c * .3}s" x="${x + 8}" y="${y + NH - 14}" width="${NW - 16}" height="4" rx="2"/>`;
+    }
+    el.innerHTML = `<svg class="dg" viewBox="0 0 560 280" xmlns="${NS}" aria-hidden="true">${wires}${nodes}${packets}</svg>`;
+  }
+})();

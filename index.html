@@ -74,39 +74,47 @@
         <p class="kicker">Selected work</p>
         <h2>Projects</h2>
       </header>
-      <div class="proj-grid">
-        <a class="card proj tilt" style="--acc: var(--mag)" href="https://github.com/QuangHuyUte/An-Acoustic-Text-Fusion-Approach-for-Predicting-Categorical-and-Dimensional-Speech-Emotions">
-          <span class="num">01</span>
-          <p class="kicker">Multimodal · Team lead</p>
-          <h3>Speech Emotion Recognition</h3>
-          <p class="metric">74.0% <small>weighted accuracy</small></p>
-          <p>Acoustic + transcript fusion with attention for emotion classes and Valence–Arousal–Dominance. 0.661 mean CCC on 10-fold IEMOCAP.</p>
-          <ul class="tags"><li>PyTorch</li><li>Emotion2Vec</li><li>Multi-task</li></ul>
-        </a>
-        <a class="card proj tilt" style="--acc: var(--cyan)" href="https://github.com/QuangHuyUte/PHQ_9_Based_Depression_Intake_Clinical_Copilot">
-          <span class="num">02</span>
-          <p class="kicker">LLM · Research prototype</p>
-          <h3>PHQ-9 Clinical Copilot</h3>
-          <p class="metric">3 <small>QLoRA adapters</small></p>
-          <p>Suggests follow-up questions and drafts evidence-linked records. Evidence retrieval and deterministic validation over 100 synthetic cases. Not a diagnostic tool.</p>
-          <ul class="tags"><li>QLoRA</li><li>JSON Schema</li><li>Retrieval</li></ul>
-        </a>
-        <a class="card proj tilt" style="--acc: var(--amber)" href="https://github.com/QuangHuyUte/NCKH_BM3">
-          <span class="num">03</span>
-          <p class="kicker">Recommender · Research</p>
-          <h3>BM3Fusion</h3>
-          <p class="metric">0.0935 <small>Recall@50</small></p>
-          <p>Multimodal recommendation fusing text, image and collaborative signals with sampled-negative BPR. NDCG@20 0.0253 on Amazon Baby.</p>
-          <ul class="tags"><li>PyTorch</li><li>CLIP</li><li>BPR</li></ul>
-        </a>
-        <a class="card proj tilt" style="--acc: var(--vio)" href="https://github.com/QuangHuyUte/physical_questions_qwen">
-          <span class="num">04</span>
-          <p class="kicker">LLM fine-tuning · Solo</p>
-          <h3>Physics QA with Qwen</h3>
-          <p class="metric">Qwen2.5 <small>QLoRA tuned</small></p>
-          <p>Instruction-tuned pipeline for conceptual and numerical questions. Routing, schema parsing and deterministic solvers keep formula, number and unit auditable.</p>
-          <ul class="tags"><li>Hugging Face</li><li>QLoRA</li><li>Evaluation</li></ul>
-        </a>
+      <div class="stations">
+        <article class="station" style="--acc: var(--mag)">
+          <div class="screen tilt" data-diagram="ser" role="img" aria-label="Audio and transcript flow through two encoders into an attention fusion block, which feeds an emotion classifier and a valence, arousal and dominance regressor."></div>
+          <div class="station-text">
+            <p class="station-kicker">Multimodal research, team lead</p>
+            <h3>Speech emotion recognition</h3>
+            <p>Reads emotion from both how something is said and what is said. Acoustic and transcript representations are fused with attention to predict emotion categories and valence, arousal and dominance together.</p>
+            <ul class="tags"><li>Speech</li><li>Multimodal fusion</li><li>Multi-task learning</li></ul>
+            <a class="repo" href="https://github.com/QuangHuyUte/An-Acoustic-Text-Fusion-Approach-for-Predicting-Categorical-and-Dimensional-Speech-Emotions">View the code on GitHub</a>
+          </div>
+        </article>
+        <article class="station" style="--acc: var(--cyan)">
+          <div class="screen tilt" data-diagram="phq" role="img" aria-label="The interview goes to cue extraction, then to evidence retrieval and fine-tuned LLM adapters, through rule checks into a structured record for clinician review."></div>
+          <div class="station-text">
+            <p class="station-kicker">LLM research prototype</p>
+            <h3>PHQ-9 clinical copilot</h3>
+            <p>Supports depression intake interviews. It suggests follow-up questions, retrieves evidence from the conversation and drafts structured records that rule checks validate and clinicians review. Not a diagnostic tool.</p>
+            <ul class="tags"><li>LLM adapters</li><li>Retrieval</li><li>Structured output</li></ul>
+            <a class="repo" href="https://github.com/QuangHuyUte/PHQ_9_Based_Depression_Intake_Clinical_Copilot">View the code on GitHub</a>
+          </div>
+        </article>
+        <article class="station" style="--acc: var(--amber)">
+          <div class="screen tilt" data-diagram="bm3" role="img" aria-label="Image, text and interaction graph encoders feed a fused item representation, which a pairwise ranking step turns into a top-k list."></div>
+          <div class="station-text">
+            <p class="station-kicker">Recommender systems research</p>
+            <h3>BM3Fusion</h3>
+            <p>Recommends products by learning one representation from product images, descriptions and the graph of user interactions, then ranking items with a pairwise objective.</p>
+            <ul class="tags"><li>Multimodal</li><li>Graph learning</li><li>Ranking</li></ul>
+            <a class="repo" href="https://github.com/QuangHuyUte/NCKH_BM3">View the code on GitHub</a>
+          </div>
+        </article>
+        <article class="station" style="--acc: var(--vio)">
+          <div class="screen tilt" data-diagram="phys" role="img" aria-label="A question goes to a router, which sends it to a fine-tuned LLM or a deterministic solver; a schema parser checks the result before the answer and its unit are returned."></div>
+          <div class="station-text">
+            <p class="station-kicker">LLM fine-tuning, solo</p>
+            <h3>Physics QA with Qwen</h3>
+            <p>Answers conceptual and numerical physics questions. A router sends reasoning to a fine-tuned LLM and calculations to deterministic solvers, so every formula and unit stays checkable.</p>
+            <ul class="tags"><li>Fine-tuning</li><li>Tool routing</li><li>Evaluation</li></ul>
+            <a class="repo" href="https://github.com/QuangHuyUte/physical_questions_qwen">View the code on GitHub</a>
+          </div>
+        </article>
       </div>
       <p class="also">Also built: <a href="https://github.com/QuangHuyUte/Employee_Assessment_System">Employee Assessment System</a> (Product Owner, Scrum team of 8) · <a href="https://github.com/QuangHuyUte/weighted-astar-visualizer">Weighted A* Visualizer</a> · <a href="https://github.com/QuangHuyUte/Movie-Revenue-Rating-SVM-vs-XGBoost">Film Score &amp; Revenue AI</a></p>
     </section>
