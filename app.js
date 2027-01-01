@@ -403,83 +403,125 @@
   });
 })();
 
-// ------------------------------------------------ project diagrams: small live model schematics
+// ------------------------------------------------ project diagrams: illustrated model flows
 (() => {
-  const NS = "http://www.w3.org/2000/svg";
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const CYCLE = 4;                                             // seconds for one pass of data through a model
-  const COL = [12, 124, 236, 348, 460], NW = 88;              // five columns in a 560 x 280 drawing
-  // glyphs drawn inside a node's lower area (x, y = top-left of that area, w x h)
-  const G = {
-    wave: (x, y, w, h) => {
-      let d = ""; for (let i = 0; i <= 80; i++) { const px = x + i * 1.5, py = y + h / 2 + Math.sin(i / 2.2) * Math.sin(i / 9) * h * .42; d += (i ? "L" : "M") + px.toFixed(1) + " " + py.toFixed(1); }
-      return `<clipPath id="cw${x}${y}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath><g clip-path="url(#cw${x}${y})"><path class="inks wave" d="${d}"/></g>`;
-    },
-    lines: (x, y, w, h) => [.9, .65, .8].map((k, i) => `<rect class="dim" x="${x}" y="${y + 3 + i * 8}" width="${w * k}" height="3" rx="1.5"/>`).join(""),
-    chat: (x, y, w) => `<rect class="dim" x="${x}" y="${y + 1}" width="${w * .62}" height="10" rx="4"/><rect class="ink" x="${x + w * .35}" y="${y + 15}" width="${w * .62}" height="10" rx="4"/>`,
-    image: (x, y, w, h) => `<rect class="inks" x="${x}" y="${y}" width="${w}" height="${h}" rx="2"/><path class="ink" d="M${x + 4} ${y + h - 3}l${w * .3} ${-h * .55} ${w * .2} ${h * .3} ${w * .15} ${-h * .15} ${w * .25} ${h * .4}z"/><circle class="ink" cx="${x + w * .78}" cy="${y + h * .3}" r="3"/>`,
-    graph: (x, y, w, h) => {
-      const P = [[.1, .3], [.45, .1], [.8, .35], [.35, .8], [.75, .85]].map(([a, b]) => [x + a * w, y + b * h]);
-      const E = [[0, 1], [1, 2], [0, 3], [3, 4], [2, 4], [1, 3]];
-      return E.map(([a, b]) => `<line class="inks" stroke-width="1" x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}"/>`).join("") + P.map(([a, b]) => `<circle class="ink" cx="${a}" cy="${b}" r="3"/>`).join("");
-    },
-    chips: (x, y, w) => ["happy", "sad", "angry", "calm"].map((t, i) => `<text class="sub chip" style="animation-delay:${i * 1.6}s" x="${x + (i % 2) * w * .52}" y="${y + 9 + Math.floor(i / 2) * 13}">${t}</text>`).join(""),
-    bars: (x, y, w, h) => ["V", "A", "D"].map((t, i) => `<rect class="ink bar" style="animation-delay:${i * .5}s" x="${x + 6 + i * 26}" y="${y}" width="12" height="${h - 11}"/><text class="sub" x="${x + 8 + i * 26}" y="${y + h}">${t}</text>`).join(""),
-    list: (x, y, w) => [1, .8, .7, .55].map((k, i) => `<rect class="${i ? "dim" : "ink tick"}" x="${x}" y="${y + i * 7}" width="${w * k}" height="4" rx="2"/>`).join(""),
-    json: (x, y) => `<text class="sub" x="${x}" y="${y + 9}">{item: 4,</text><text class="sub" x="${x}" y="${y + 21}"> cite:[3,7]}</text>`,
-    check: (x, y) => `<path class="inks tick" stroke-width="2.4" d="M${x + 24} ${y + 10}l8 8 16-16"/>`,
-    formula: (x, y) => `<text class="sub" x="${x}" y="${y + 9}">v = d / t</text><text class="sub tick" x="${x}" y="${y + 22}">= 12 m/s</text>`,
-    fork: (x, y) => `<path class="inks" d="M${x + 6} ${y + 12}h18M${x + 24} ${y + 12}l18-9M${x + 24} ${y + 12}l18 9"/>`,
+  const CYCLE = 4.8, STEP = CYCLE / 5;
+  const cap = (x, y, t) => `<text class="cap" x="${x}" y="${y}">${t}</text>`;
+  const d = (i) => `style="animation-delay:${i}s"`;
+  const face = (x, y, mood, i) => {
+    const m = { happy: `M${x - 5} ${y + 3}q5 5 10 0`, sad: `M${x - 5} ${y + 6}q5 -5 10 0`, angry: `M${x - 5} ${y + 5}h10`, calm: `M${x - 4} ${y + 4}q4 2 8 0` }[mood];
+    const brow = mood === "angry" ? `<path class="lnw thin" d="M${x - 7} ${y - 7}l5 2M${x + 7} ${y - 7}l-5 2"/>` : "";
+    return `<g class="mood" ${d(i * 1.2)}><circle class="fd lnw" cx="${x}" cy="${y}" r="12"/><circle class="fw" cx="${x - 4}" cy="${y - 2}" r="1.6"/><circle class="fw" cx="${x + 4}" cy="${y - 2}" r="1.6"/>${brow}<path class="lnw" d="${m}"/></g>`;
   };
-  // node: [id, col, y, label, sub, glyph, kind]   edge: [from, to]
-  const D = {
-    ser: { nodes: [["audio", 0, 36, "Audio", "", "wave", "in"], ["text", 0, 180, "Transcript", "", "lines", "in"],
-        ["ae", 1, 36, "Acoustic", "encoder", "", "op"], ["te", 1, 180, "Text", "encoder", "", "op"], ["fu", 2, 108, "Attention", "fusion", "", "op"],
-        ["cls", 3, 36, "Classifier", "emotion head", "", "op"], ["reg", 3, 180, "Regressor", "VAD head", "", "op"],
-        ["emo", 4, 36, "Emotion", "", "chips", "out"], ["vad", 4, 180, "Dimensions", "", "bars", "out"]],
-      edges: [["audio", "ae"], ["text", "te"], ["ae", "fu"], ["te", "fu"], ["fu", "cls"], ["fu", "reg"], ["cls", "emo"], ["reg", "vad"]] },
-    phq: { nodes: [["int", 0, 108, "Interview", "", "chat", "in"], ["cue", 1, 108, "Cue", "extraction", "", "op"],
-        ["ret", 2, 36, "Evidence", "retrieval", "", "op"], ["llm", 2, 180, "LLM", "adapters", "", "op"], ["rule", 3, 108, "Rule", "checks", "check", "op"],
-        ["rec", 4, 108, "Record", "", "json", "out"]],
-      edges: [["int", "cue"], ["cue", "ret"], ["cue", "llm"], ["ret", "rule"], ["llm", "rule"], ["rule", "rec"]] },
-    bm3: { nodes: [["img", 0, 14, "Image", "", "image", "in"], ["txt", 0, 108, "Text", "", "lines", "in"], ["ui", 0, 202, "Interactions", "", "graph", "in"],
-        ["ie", 1, 14, "Vision", "encoder", "", "op"], ["tex", 1, 108, "Text", "encoder", "", "op"], ["ge", 1, 202, "Graph", "encoder", "", "op"],
-        ["fu", 2, 108, "Fused", "item vector", "", "op"], ["bpr", 3, 108, "Pairwise", "ranking", "", "op"], ["top", 4, 108, "Top-k", "", "list", "out"]],
-      edges: [["img", "ie"], ["txt", "tex"], ["ui", "ge"], ["ie", "fu"], ["tex", "fu"], ["ge", "fu"], ["fu", "bpr"], ["bpr", "top"]] },
-    phys: { nodes: [["q", 0, 108, "Question", "", "lines", "in"], ["rt", 1, 108, "Router", "", "fork", "op"],
-        ["llm", 2, 36, "Fine-tuned", "LLM", "", "op"], ["sol", 2, 180, "Solver", "deterministic", "", "op"], ["sch", 3, 108, "Schema", "parse", "check", "op"],
-        ["ans", 4, 108, "Answer", "", "formula", "out"]],
-      edges: [["q", "rt"], ["rt", "llm"], ["rt", "sol"], ["llm", "sch"], ["sol", "sch"], ["sch", "ans"]] },
+  const gauge = (x, y, i, L) => `<path class="lnw dimln" d="M${x - 14} ${y}a14 14 0 0 1 28 0"/><path class="ln" d="M${x - 14} ${y}a14 14 0 0 1 7 -12.1"/>` +
+    `<line class="ln needle" style="transform-origin:${x}px ${y}px;animation-delay:${i * .5}s" x1="${x}" y1="${y}" x2="${x}" y2="${y - 11}"/><circle class="fa" cx="${x}" cy="${y}" r="2.4"/>` +
+    `<text class="cap" x="${x}" y="${y + 14}">${L}</text>`;
+  const doc = (x, y, w, h, rows = 4) => `<rect class="fd lnw" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/>` +
+    Array.from({ length: rows }, (_, i) => `<rect class="fw soft" x="${x + 7}" y="${y + 9 + i * (h - 14) / rows}" width="${(w - 14) * [1, .7, .85, .55, .9][i % 5]}" height="3" rx="1.5"/>`).join("");
+  const vec = (x, y, n, cls, i) => Array.from({ length: n }, (_, k) => `<rect class="${cls} cell" ${d(i + k * .12)} x="${x + k * 11}" y="${y}" width="9" height="9" rx="2"/>`).join("");
+
+  const ART = {
+    ser: {
+      art: [
+        // speaker and sound rings
+        `<circle class="fd lnw" cx="50" cy="118" r="16"/><path class="fd lnw" d="M22 178q28 -44 56 0z"/>` +
+        [0, 1, 2].map((i) => `<path class="ln ring" ${d(i * .35)} d="M${78 + i * 9} ${104 - i * 5}a${20 + i * 8} ${20 + i * 8} 0 0 1 0 ${28 + i * 10}"/>`).join("") + cap(56, 206, "voice"),
+        // spectrogram
+        `<rect class="fd lnw" x="148" y="52" width="86" height="54" rx="6"/>` +
+        Array.from({ length: 12 }, (_, i) => `<rect class="fa eq" ${d((i * .17) % 1)} x="${156 + i * 6.2}" y="${62}" width="4" height="36" rx="1.5"/>`).join("") + cap(191, 124, "sound"),
+        // transcript bubble
+        `<path class="fs ln" d="M154 178h76a6 6 0 0 1 6 6v26a6 6 0 0 1 -6 6h-52l-10 9v-9h-14a6 6 0 0 1 -6 -6v-26a6 6 0 0 1 6 -6z"/>` +
+        [0, 1, 2].map((i) => `<rect class="fw soft type" ${d(i * .4)} x="158" y="${186 + i * 8}" width="${[64, 48, 56][i]}" height="3" rx="1.5"/>`).join("") + cap(191, 240, "words"),
+        // attention fusion
+        `<circle class="fs ln" cx="304" cy="140" r="26"/><circle class="fs ln" cx="332" cy="140" r="26"/>` +
+        [-14, -5, 5, 14].map((o, i) => `<line class="lnw beam" ${d(i * .25)} x1="290" y1="${140 + o}" x2="346" y2="${140 - o}"/>`).join("") +
+        `<circle class="fa core" cx="318" cy="140" r="8"/>` + cap(318, 190, "attention fusion"),
+        // emotions + dimensions
+        face(422, 78, "happy", 0) + face(452, 78, "calm", 1) + face(482, 78, "sad", 2) + face(512, 78, "angry", 3) + cap(467, 108, "emotion"),
+        gauge(428, 204, 0, "V") + gauge(467, 204, 1, "A") + gauge(506, 204, 2, "D"),
+      ],
+      wires: [["M86 140C118 140 118 80 146 80", 0], ["M86 140C118 140 118 197 150 197", 0], ["M236 80C266 80 262 132 278 136", 1],
+        ["M240 197C266 197 262 148 278 144", 1], ["M358 136C384 132 384 80 408 80", 2], ["M358 144C384 148 384 196 412 198", 2]],
+    },
+    phq: {
+      art: [
+        `<path class="fs ln pop" ${d(0)} d="M20 92h64a6 6 0 0 1 6 6v14a6 6 0 0 1 -6 6h-56l-8 7z"/>` +
+        `<path class="fd lnw pop" ${d(.5)} d="M38 130h64a6 6 0 0 1 6 6v14a6 6 0 0 1 -6 6h-64a6 6 0 0 1 -6 -6v-14a6 6 0 0 1 6 -6zM96 156l8 8v-8"/>` +
+        `<path class="fs ln pop" ${d(1)} d="M20 168h50a6 6 0 0 1 6 6v12a6 6 0 0 1 -6 6h-42l-8 6z"/>` +
+        `<rect class="fw soft" x="28" y="102" width="40" height="3" rx="1.5"/><rect class="fw soft" x="44" y="141" width="50" height="3" rx="1.5"/><rect class="fw soft" x="28" y="178" width="30" height="3" rx="1.5"/>` + cap(62, 216, "interview"),
+        doc(150, 100, 58, 78, 6) + `<rect class="fa hl" ${d(.3)} x="156" y="119" width="30" height="5" rx="2"/><rect class="fa hl" ${d(1.1)} x="156" y="155" width="38" height="5" rx="2"/>` +
+        `<g class="scan"><circle class="fd ln" cx="194" cy="124" r="11"/><path class="ln" d="M202 132l9 9"/></g>` + cap(180, 198, "find cues"),
+        [2, 1, 0].map((i) => `<g transform="rotate(${(i - 1) * 7} 292 76)">${doc(270 + i * 3, 48 + i * 2, 44, 54, 3)}</g>`).join("") +
+        `<rect class="fa" x="276" y="56" width="18" height="3" rx="1.5"/>` + cap(294, 126, "evidence"),
+        `<rect class="fs ln" x="272" y="182" width="42" height="42" rx="6"/>` +
+        [0, 1, 2].map((i) => `<path class="ln thin" d="M${280 + i * 13} 182v-7M${280 + i * 13} 224v7M272 ${190 + i * 13}h-7M314 ${190 + i * 13}h7"/>`).join("") +
+        `<rect class="fa core" x="284" y="194" width="18" height="18" rx="3"/>` + cap(293, 250, "LLM adapters"),
+        `<path class="fs ln" d="M402 104l26 10v22c0 18 -12 28 -26 34c-14 -6 -26 -16 -26 -34v-22z"/><path class="ln tick" d="M390 138l8 8 16 -18"/>` + cap(402, 196, "rule checks"),
+        `<rect class="fd lnw" x="472" y="100" width="62" height="84" rx="5"/><rect class="fs ln" x="490" y="94" width="26" height="10" rx="3"/>` +
+        [0, 1, 2, 3].map((i) => `<rect class="fw soft" x="480" y="${116 + i * 16}" width="14" height="3" rx="1.5"/><rect class="fa fill" ${d(.3 + i * .35)} x="498" y="${114 + i * 16}" width="${[28, 20, 26, 16][i]}" height="7" rx="2"/>`).join("") +
+        cap(503, 204, "record"),
+      ],
+      wires: [["M96 140C120 140 124 140 146 140", 0], ["M210 128C238 118 244 82 264 80", 1], ["M210 152C238 162 244 200 262 202", 1],
+        ["M320 80C350 84 356 124 374 130", 2], ["M322 202C350 198 356 156 374 150", 2], ["M432 140C448 140 454 140 468 140", 3]],
+    },
+    bm3: {
+      art: [
+        `<rect class="fd lnw" x="28" y="36" width="50" height="40" rx="5"/><path class="fa" d="M48 46h10v6l4 4v14h-18v-14l4 -4z"/>` + cap(53, 90, "image") +
+        doc(28, 112, 50, 36, 3) + cap(53, 162, "text") +
+        [0, 1, 2].map((i) => `<circle class="fw" cx="32" cy="${190 + i * 14}" r="4"/><rect class="fa" x="70" y="${186 + i * 14}" width="8" height="8" rx="2"/>`).join("") +
+        `<path class="lnw thin" d="M36 190L70 204M36 190L70 218M36 204L70 190M36 218L70 204M36 218L70 190"/>` + cap(53, 240, "clicks"),
+        vec(134, 52, 6, "fa", 0) + vec(134, 136, 6, "fw", .3) + vec(134, 210, 6, "fc", .6) + cap(166, 246, "encode"),
+        // fused item as a cube
+        `<g class="spin"><path class="fa" d="M290 112l26 14v30l-26 14z" opacity=".95"/><path class="fw" d="M290 112l-26 14v30l26 14z" opacity=".85"/><path class="fc" d="M290 112l26 14l-26 14l-26 -14z"/></g>` +
+        `<path class="lnw thin" d="M290 140v30M264 126l26 14 26 -14"/>` + cap(290, 196, "fused item"),
+        `<path class="lnw" d="M396 176v-50M380 178h32"/><g class="tilt" style="transform-origin:396px 124px"><path class="ln" d="M366 124h60"/>` +
+        `<path class="lnw thin" d="M370 124l-6 18M370 124l6 18M422 124l-6 18M422 124l6 18"/><path class="fs ln" d="M360 142h20a10 6 0 0 1 -20 0z"/><path class="fd lnw" d="M412 142h20a10 6 0 0 1 -20 0z"/>` +
+        `<rect class="fa" x="365" y="131" width="10" height="9" rx="2"/><rect class="fw soft" x="417" y="132" width="10" height="8" rx="2"/></g>` + cap(396, 198, "pairwise rank"),
+        [0, 1, 2, 3].map((i) => `<g class="row" ${d(i * .25)}><rect class="${i ? "fd lnw" : "fs ln"}" x="466" y="${92 + i * 24}" width="72" height="20" rx="4"/>` +
+          `<rect class="${i ? "fw soft" : "fa"}" x="471" y="${96 + i * 24}" width="12" height="12" rx="2"/><rect class="fw soft" x="488" y="${100 + i * 24}" width="${[40, 32, 36, 26][i]}" height="3" rx="1.5"/></g>`).join("") +
+        cap(502, 204, "top picks"),
+      ],
+      wires: [["M82 56C104 56 110 56 130 56", 0], ["M82 130C104 130 110 140 130 140", 0], ["M82 204C104 204 110 214 130 214", 0],
+        ["M202 56C236 56 244 112 262 122", 1], ["M202 140C230 140 240 140 260 140", 1], ["M202 214C236 214 244 168 262 158", 1],
+        ["M320 140C340 140 344 136 360 134", 2], ["M434 134C448 136 452 140 462 140", 3]],
+    },
+    phys: {
+      art: [
+        `<rect class="fd lnw" x="22" y="92" width="90" height="90" rx="8"/><path class="fs ln" d="M32 168h70l-70 -40z"/>` +
+        `<g transform="rotate(-29.7 56 146)"><rect class="fa" x="48" y="134" width="16" height="12" rx="2"/></g><path class="ln thin" d="M62 150l12 7"/>` +
+        `<circle class="fa core" cx="106" cy="98" r="10"/><text class="q" x="106" y="102">?</text>` + cap(67, 204, "question"),
+        `<path class="fs ln" d="M180 116l24 24 -24 24 -24 -24z"/><path class="lnw route1" d="M204 140l12 -12"/><path class="lnw route2" d="M204 140l12 12"/>` +
+        `<circle class="fa core" cx="180" cy="140" r="5"/>` + cap(180, 188, "router"),
+        [[0, 3], [1, 4], [2, 2]].map(([c, n]) => Array.from({ length: n }, (_, k) => [276 + c * 22, 74 - (n - 1) * 8 + k * 16])).reduce((acc, col, c, all) => {
+          let s = acc; if (c < all.length - 1) for (const [x1, y1] of col) for (const [x2, y2] of all[c + 1]) s += `<line class="lnw thin net" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; return s;
+        }, "") + [[0, 3], [1, 4], [2, 2]].map(([c, n]) => Array.from({ length: n }, (_, k) => `<circle class="${c === 1 ? "fa core" : "fw"}" ${d(k * .2)} cx="${276 + c * 22}" cy="${74 - (n - 1) * 8 + k * 16}" r="4.5"/>`).join("")).join("") +
+        cap(298, 124, "fine-tuned LLM"),
+        `<rect class="fd lnw" x="278" y="176" width="42" height="56" rx="6"/><rect class="fs ln" x="284" y="182" width="30" height="12" rx="2"/>` +
+        Array.from({ length: 9 }, (_, i) => `<rect class="fw soft key" ${d(i * .19)} x="${285 + (i % 3) * 10}" y="${199 + Math.floor(i / 3) * 10}" width="7" height="7" rx="1.5"/>`).join("") + cap(299, 250, "solver"),
+        `<path class="ln" d="M394 110c-10 0 -10 6 -10 14s-6 16 -12 16c6 0 12 8 12 16s0 14 10 14M422 110c10 0 10 6 10 14s6 16 12 16c-6 0 -12 8 -12 16s0 14 -10 14"/>` +
+        [0, 1, 2].map((i) => `<path class="ln thin tick" ${d(.4 + i * .4)} d="M398 ${126 + i * 14}l4 4 8 -8"/>`).join("") + cap(408, 196, "schema check"),
+        `<rect class="fd lnw" x="470" y="104" width="68" height="72" rx="8"/><circle class="fs ln" cx="504" cy="130" r="14"/><path class="ln tick" d="M497 130l5 5 9 -10"/>` +
+        `<rect class="fa" x="484" y="152" width="40" height="14" rx="7"/><text class="unit" x="504" y="162">m/s</text>` + cap(504, 196, "answer + unit"),
+      ],
+      wires: [["M114 140C134 140 140 140 154 140", 0], ["M216 128C240 112 246 76 262 74", 1], ["M216 152C240 168 246 204 274 204", 1],
+        ["M328 74C356 78 362 122 374 128", 2], ["M322 204C352 200 360 158 374 152", 2], ["M448 140C456 140 460 140 466 140", 3]],
+    },
   };
-  const NH = 64;
+
   for (const el of document.querySelectorAll(".screen[data-diagram]")) {
-    const spec = D[el.dataset.diagram]; if (!spec) continue;
-    const N = Object.fromEntries(spec.nodes.map(([id, c, y, label, sub, glyph, kind]) => [id, { c, x: COL[c], y, label, sub, glyph, kind }]));
-    const step = CYCLE / 5;                                   // a packet crosses one column gap per step
-    let wires = "", packets = "", nodes = "";
-    for (const [a, b] of spec.edges) {
-      const A = N[a], B = N[b];
-      const x1 = A.x + NW, y1 = A.y + NH / 2, x2 = B.x, y2 = B.y + NH / 2, mx = (x1 + x2) / 2;
-      const d = `M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`;
-      wires += `<path class="wire" d="${d}"/>`;
-      if (!reduce) {
-        const t0 = (A.c * step) / CYCLE, t1 = ((A.c + 1) * step) / CYCLE;
+    const spec = ART[el.dataset.diagram]; if (!spec) continue;
+    let wires = "", packets = "";
+    for (const [p, stage] of spec.wires) {
+      wires += `<path class="wire" d="${p}"/>`;
+      if (reduce) continue;
+      for (const off of [0, .14]) {                              // a short train of two packets per hop
+        const t0 = Math.min(.96, (stage * STEP) / CYCLE + off * .35), t1 = Math.min(.99, t0 + STEP / CYCLE);
         const kt = `0;${t0.toFixed(3)};${t1.toFixed(3)};1`;
-        packets += `<circle class="pk" r="3.4"><animateMotion dur="${CYCLE}s" repeatCount="indefinite" path="${d}" keyPoints="0;0;1;1" keyTimes="${kt}" calcMode="linear"/>` +
-          `<animate attributeName="opacity" dur="${CYCLE}s" repeatCount="indefinite" values="0;1;1;0" keyTimes="${kt}" calcMode="discrete"/></circle>`;
+        packets += `<circle class="pk" r="${off ? 2.2 : 3.4}"><animateMotion dur="${CYCLE}s" repeatCount="indefinite" path="${p}" keyPoints="0;0;1;1" keyTimes="${kt}" calcMode="linear"/>` +
+          `<animate attributeName="opacity" dur="${CYCLE}s" repeatCount="indefinite" values="0;1;0;0" keyTimes="${kt}" calcMode="discrete"/></circle>`;
       }
     }
-    for (const n of Object.values(N)) {
-      const { x, y } = n, c = 7;
-      const shape = `${x + c},${y} ${x + NW},${y} ${x + NW},${y + NH - c} ${x + NW - c},${y + NH} ${x},${y + NH} ${x},${y + c}`;
-      nodes += `<polygon class="node ${n.kind}" points="${shape}"/>`;
-      nodes += `<polygon class="flash" points="${shape}" style="animation-delay:${(n.c * step).toFixed(2)}s"/>`;
-      nodes += `<text class="lbl" x="${x + 8}" y="${y + 17}">${n.label}</text>`;
-      if (n.sub) nodes += `<text class="sub" x="${x + 8}" y="${y + 31}">${n.sub}</text>`;
-      if (n.glyph) nodes += G[n.glyph](x + 8, y + (n.sub ? 38 : 26), NW - 16, NH - (n.sub ? 44 : 32));
-      if (n.kind === "op" && !n.glyph) nodes += `<rect class="dim" x="${x + 8}" y="${y + NH - 14}" width="${NW - 16}" height="4" rx="2"/>` +
-        `<rect class="ink prog" style="animation-duration:${1.2 + n.c * .3}s" x="${x + 8}" y="${y + NH - 14}" width="${NW - 16}" height="4" rx="2"/>`;
-    }
-    el.innerHTML = `<svg class="dg" viewBox="0 0 560 280" xmlns="${NS}" aria-hidden="true">${wires}${nodes}${packets}</svg>`;
+    el.innerHTML = `<svg class="dg" viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${wires}${spec.art.join("")}${packets}</svg>`;
   }
 })();
